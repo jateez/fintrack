@@ -22,7 +22,13 @@ export function parseBca(text: string): ParsedTransaction | null {
   const occurredAt = parseDate(fields.get('Transaction Date'))
   const type = fields.get('Transaction Type')
   if (!amount || !occurredAt || !type) return null
-  if (!/successful/i.test(fields.get('Status') ?? '')) return null
+  const status = fields.get('Status') ?? ''
+  if (
+    !/\bsuccessful\b|\bberhasil\b/i.test(status) ||
+    /\bunsuccessful\b|\bfailed\b|\bgagal\b/i.test(status)
+  ) {
+    return null
+  }
 
   const base = {
     provider: 'bca' as const,

@@ -7,6 +7,7 @@ const BANK_DOMAINS = ['bca.co.id', 'bri.co.id', 'jago.com'];
 const FIRST_RUN_DAYS = 31;
 const OVERLAP_MS = 60 * 60 * 1000;
 const PAGE_SIZE = 50;
+const MAX_BODY_CHARS = 150000;
 
 function setUp() {
   ScriptApp.getProjectTriggers().forEach((trigger) => ScriptApp.deleteTrigger(trigger));
@@ -20,15 +21,27 @@ function sendBankEmails() {
 
   try {
     const properties = PropertiesService.getScriptProperties();
-    const firstRun = Date.now() - FIRST_RUN_DAYS * 24 * 60 * 60 * 1000;
-    const lastSent = Number(properties.getProperty('LAST_SENT_AT')) || firstRun;
+    const baseUrl = (properties.getProperty('FINTRACK_URL') || '').trim().replace(/\/+$/, '');
+    const token = (properties.getProperty('FINTRACK_TOKEN') || '').trim();
+    if (!baseUrl || !token) {
+      throw new Error('Set FINTRACK_URL and FINTRACK_TOKEN in Project Settings > Script properties.');
+    }
 
-    // Fintrack skips emails it already has, so an overlap is safe and catches late arrivals.
-    findBankEmails(lastSent - OVERLAP_MS).forEach((email) => {
-      send(email, properties);
-      const sentAt = Math.max(lastSent, email.getDate().getTime());
-      properties.setProperty('LAST_SENT_AT', String(sentAt));
-    });
+    const runStartedAt = Date.now();
+    const firstRun = runStartedAt - FIRST_RUN_DAYS * 24 * 60 * 60 * 1000;
+    const lastChecked = Number(properties.getProperty('LAST_SENT_AT')) || firstRun;
+    let watermark = lastChecked;
+
+    // Fintrack deduplicates by Gmail message ID, so a short overlap safely catches late arrivals.
+    const emails = findBankEmails(lastChecked - OVERLAP_MS);
+    for (const email of emails) {
+      send(email, baseUrl, token);
+      watermark = Math.max(watermark, email.getDate().getTime());
+      properties.setProperty('LAST_SENT_AT', String(watermark));
+    }
+
+    // Advance the watermark when the scan succeeds so idle days do not re-send old mail every 5 min.
+    properties.setProperty('LAST_SENT_AT', String(Math.max(watermark, runStartedAt)));
   } finally {
     lock.releaseLock();
   }
@@ -50,26 +63,54 @@ function findBankEmails(since) {
 }
 
 function isFromBank(sender) {
-  const domain = sender.replace(/>$/, '').split('@').pop().toLowerCase();
+  const raw = String(sender || '').trim();
+  const bracketed = /<([^<>\s]+@[^<>\s]+)>/.exec(raw);
+  const address = (bracketed ? bracketed[1] : raw).trim().toLowerCase();
+  if (!/^[^\s@<>]+@[^\s@<>]+$/.test(address)) return false;
+  const domain = address.split('@')[1];
   return BANK_DOMAINS.some((bank) => domain === bank || domain.endsWith(`.${bank}`));
 }
 
-function send(email, properties) {
-  const response = UrlFetchApp.fetch(`${properties.getProperty('FINTRACK_URL')}/api/ingest`, {
+function extractBody(email) {
+  const plain = (email.getPlainBody() || '').trim();
+  if (plain) return plain.slice(0, MAX_BODY_CHARS);
+  const html = (email.getBody() || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return html.slice(0, MAX_BODY_CHARS);
+}
+
+function send(email, baseUrl, token) {
+  const body = extractBody(email);
+  if (!body) {
+    console.warn(`Skipping empty email ${email.getId()}`);
+    return;
+  }
+
+  const response = UrlFetchApp.fetch(`${baseUrl}/api/ingest`, {
     method: 'post',
     contentType: 'application/json',
-    headers: { Authorization: `Bearer ${properties.getProperty('FINTRACK_TOKEN')}` },
+    headers: { Authorization: `Bearer ${token}` },
     payload: JSON.stringify({
       channel: 'email',
       externalId: email.getId(),
       sender: email.getFrom(),
       subject: email.getSubject(),
-      body: email.getPlainBody(),
+      body,
       receivedAt: email.getDate().toISOString(),
     }),
     muteHttpExceptions: true,
   });
 
   const status = response.getResponseCode();
-  if (status !== 200) throw new Error(`Fintrack answered ${status}: ${response.getContentText()}`);
+  if (status === 200) return;
+  // Permanent client errors (malformed/oversized single email) should not halt all future mail.
+  if (status === 400 || status === 413) {
+    console.warn(`Skipping email ${email.getId()} after HTTP ${status}`);
+    return;
+  }
+  throw new Error(`Fintrack answered ${status}: ${response.getContentText()}`);
 }

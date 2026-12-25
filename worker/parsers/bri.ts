@@ -32,7 +32,8 @@ export function parseBri(text: string): ParsedTransaction | null {
   const occurredAt = parseDate(fields.get('Tanggal Transaksi'))
   const type = fields.get('Jenis Transaksi')
   if (!amount || !occurredAt || !type) return null
-  if (parseAmount(fields.get('Total Transaksi')) !== amount + fee) return null
+  const total = parseAmount(fields.get('Total Transaksi'))
+  if (total === null || Math.round(total * 100) !== Math.round((amount + fee) * 100)) return null
 
   const destination = readDestination(fields.get('Tujuan') ?? '')
   const isQris = type === 'QRIS Bayar'
@@ -55,7 +56,7 @@ function readDestination(value: string): string {
   if (wallet) return wallet[1]
   return value
     .split(' ')
-    .filter((word) => !/\d|\$|\.png$/i.test(word))
+    .filter((word) => !/^\d{4,}$|\$|\.(?:png|jpe?g|webp)$/i.test(word) && !/^\d[\d*-]+\d$/.test(word))
     .join(' ')
 }
 

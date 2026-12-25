@@ -17,6 +17,7 @@ export class LedgerStore {
   readonly #database: LocalDatabase
   readonly #listeners = new Set<() => void>()
   #ledger: SavedLedger
+  #nextSequence: number
   #syncError: string | null = null
   #snapshot: LedgerSnapshot
   #activeSync: Promise<void> | null = null
@@ -25,6 +26,7 @@ export class LedgerStore {
   private constructor(database: LocalDatabase, ledger: SavedLedger) {
     this.#database = database
     this.#ledger = ledger
+    this.#nextSequence = ledger.queue.reduce((max, item) => Math.max(max, item.sequence), 0)
     this.#snapshot = this.#takeSnapshot()
   }
 
@@ -49,15 +51,20 @@ export class LedgerStore {
 
   /** Resolves once the changes are safe on this device; uploading happens afterwards. */
   async change(...changes: Change[]): Promise<void> {
+    if (changes.length === 0) return
+    const queuedItems: QueuedChange[] = []
+    let nextData = this.#ledger.data
     for (const change of changes) {
-      const queued = { sequence: (this.#ledger.queue.at(-1)?.sequence ?? 0) + 1, change }
-      this.#ledger = {
-        ...this.#ledger,
-        data: applyChange(this.#ledger.data, change),
-        queue: [...this.#ledger.queue, queued],
-      }
-      await this.#database.saveChange(queued, this.#ledger)
+      this.#nextSequence += 1
+      queuedItems.push({ sequence: this.#nextSequence, change })
+      nextData = applyChange(nextData, change)
     }
+    this.#ledger = {
+      ...this.#ledger,
+      data: nextData,
+      queue: [...this.#ledger.queue, ...queuedItems],
+    }
+    await this.#database.saveChanges(queuedItems, this.#ledger)
     this.#publish()
     void this.sync()
   }
@@ -81,10 +88,13 @@ export class LedgerStore {
     if (!this.#canSync()) return
     try {
       await requireSession()
+      let refusal: string | null = null
       do {
-        this.#syncError = await this.#upload()
+        const uploadError = await this.#upload()
+        if (uploadError) refusal = uploadError
         await this.#download()
       } while (this.#ledger.queue.length > 0 && !this.#isClosed)
+      this.#syncError = refusal
     } catch (error) {
       this.#syncError = navigator.onLine ? messageOf(error) : null
     }

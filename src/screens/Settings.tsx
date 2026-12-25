@@ -40,9 +40,10 @@ function SignOut({ store, userId }: Pick<Props, 'store' | 'userId'>) {
       if (store.getSnapshot().waitingCount > 0) {
         throw new Error('Some changes have not uploaded yet. Connect to the internet first.')
       }
+      store.close()
+      await LocalDatabase.delete(userId)
       const { error: failure } = await auth.signOut({ scope: 'local' })
       if (failure) throw failure
-      await LocalDatabase.delete(userId)
     })
 
   return (
@@ -63,10 +64,12 @@ function Connections() {
   const tokens = useLoad(`tokens:${version}`, loadTokens)
   const { isBusy, error, run } = useAction()
   const [created, setCreated] = useState<{ label: string; token: string } | null>(null)
+  const [copied, setCopied] = useState(false)
   const refresh = () => setVersion((current) => current + 1)
 
   const connect = (label: string) =>
     run(async () => {
+      setCopied(false)
       setCreated({ label, token: await createToken(label) })
       refresh()
     })
@@ -113,13 +116,30 @@ function Connections() {
           <p className="font-semibold">{created.label} token</p>
           <p className="text-muted">Copy it now. It will not be shown again.</p>
           <code className="mt-2 block break-all select-all">{created.token}</code>
-          <button
-            type="button"
-            className="mt-1 min-h-11 text-accent"
-            onClick={() => run(() => navigator.clipboard.writeText(created.token))}
-          >
-            Copy
-          </button>
+          <div className="mt-1 flex items-center gap-4">
+            <button
+              type="button"
+              className="min-h-11 text-accent"
+              onClick={() =>
+                run(async () => {
+                  await navigator.clipboard.writeText(created.token)
+                  setCopied(true)
+                })
+              }
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 text-muted"
+              onClick={() => {
+                setCreated(null)
+                setCopied(false)
+              }}
+            >
+              Hide
+            </button>
+          </div>
         </div>
       )}
 
