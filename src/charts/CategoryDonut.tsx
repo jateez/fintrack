@@ -45,11 +45,11 @@ export function CategoryDonut({ spending }: { spending: CategorySpending[] }) {
             />
           ))}
         </svg>
-        <div className="pointer-events-none absolute inset-0 grid place-content-center px-12 text-center">
-          <span className="leading-tight font-semibold whitespace-nowrap">
+        <div className="pointer-events-none absolute inset-0 grid place-content-center px-9 text-center">
+          <span className="truncate text-sm leading-tight font-bold tabular-nums sm:text-base">
             {formatRupiah(selected?.amount ?? total)}
           </span>
-          <span className="text-xs text-muted">
+          <span className="mt-0.5 truncate text-xs text-muted">
             {selected ? `${selected.name} · ${formatPercent(selected.share)}` : 'Total'}
           </span>
         </div>
@@ -68,7 +68,7 @@ export function CategoryDonut({ spending }: { spending: CategorySpending[] }) {
                 className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left text-sm aria-pressed:font-semibold"
               >
                 <span
-                  className="size-3 shrink-0 rounded-sm"
+                  className="size-3 shrink-0 rounded-xs border border-line/30"
                   style={{ background: seriesColor(color) }}
                 />
                 <span className="min-w-0 flex-1 truncate">{group.name}</span>

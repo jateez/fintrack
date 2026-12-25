@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2370cd" />
-  <g fill="none" stroke-width="56">
-    <circle cx="256" cy="256" r="120" stroke="#ffffff" stroke-opacity="0.35" />
-    <path d="M256 136a120 120 0 1 1-114 157" stroke="#ffffff" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed warm alabaster background (Android maskable safe) -->
+  <rect width="512" height="512" fill="#faf8f5"/>
+  <!-- Hard cobalt neo-brutalist offset shadow inside safe zone -->
+  <rect x="114" y="114" width="304" height="304" rx="56" fill="#2563eb"/>
+  <!-- Main crisp white card with bold ink border -->
+  <rect x="94" y="94" width="304" height="304" rx="56" fill="#ffffff" stroke="#18181b" stroke-width="20"/>
+  <!-- Minimalist ledger bars (3 rising tactile columns + cobalt accent) -->
+  <rect x="150" y="256" width="46" height="86" rx="12" fill="#18181b"/>
+  <rect x="223" y="206" width="46" height="136" rx="12" fill="#18181b"/>
+  <rect x="296" y="156" width="46" height="186" rx="12" fill="#2563eb"/>
+  <!-- Subtle horizontal baseline -->
+  <rect x="142" y="348" width="208" height="12" rx="6" fill="#18181b"/>
+  <!-- Crisp cobalt accent dot top-left (echoes jateez brand mark) -->
+  <rect x="150" y="156" width="46" height="46" rx="12" fill="#2563eb"/>
 </svg>

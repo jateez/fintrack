@@ -10,11 +10,16 @@ export function SyncNote({ waitingCount, lastSyncedAt, syncError }: Props) {
   if (isOnline) return syncError ? <ErrorNote message={syncError} /> : null
 
   return (
-    <p role="status" className="mb-2 rounded-xl bg-line px-3 py-2 text-sm">
-      <strong>Offline.</strong>{' '}
-      {waitingCount > 0
-        ? `${waitingCount} ${waitingCount === 1 ? 'change' : 'changes'} will upload when you reconnect.`
-        : lastSyncedAt && `Last updated ${dayLabel(lastSyncedAt)}, ${timeLabel(lastSyncedAt)}.`}
-    </p>
+    <output className="mb-3 block rounded-lg border-2 border-line bg-tag px-3 py-2 text-sm shadow-brutal-sm">
+      <strong className="font-bold">Offline</strong>
+      <span className="text-muted">
+        {' · '}
+        {waitingCount > 0
+          ? `${waitingCount} ${waitingCount === 1 ? 'change' : 'changes'} queued for sync`
+          : lastSyncedAt
+            ? `Synced ${dayLabel(lastSyncedAt)}, ${timeLabel(lastSyncedAt)}`
+            : 'Waiting for connection'}
+      </span>
+    </output>
   )
 }

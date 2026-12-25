@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from 'react'
 import { useAction } from '../hooks/useAction.ts'
-import { formatAmountInput, formatRupiah, readAmountInput } from '../lib/format.ts'
+import { formatAmountInput, readAmountInput } from '../lib/format.ts'
 import { fromDateTimeInput, toDateTimeInput } from '../lib/time.ts'
 import type { Account, Category, Transaction, TransactionKind } from '../lib/types.ts'
 import type { Change } from '../sync/changes.ts'
@@ -30,6 +30,9 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
   const [amount, setAmount] = useState(
     draft.amount ? formatAmountInput(String(draft.amount).replace('.', ',')) : '',
   )
+  const [fee, setFee] = useState(
+    draft.fee ? formatAmountInput(String(draft.fee).replace('.', ',')) : '',
+  )
   const [accountId, setAccountId] = useState(draft.account_id ?? accounts[0]?.id ?? '')
   const [toAccountId, setToAccountId] = useState(draft.to_account_id ?? '')
   const [categoryId, setCategoryId] = useState(draft.category_id ?? '')
@@ -45,11 +48,12 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
+    if (!accountId) return
     const transaction: Transaction = {
       id: draft.id ?? crypto.randomUUID(),
       kind,
       amount: readAmountInput(amount),
-      fee: draft.fee ?? 0,
+      fee: kind === 'income' ? 0 : fee ? readAmountInput(fee) : 0,
       account_id: accountId,
       to_account_id: kind === 'transfer' ? toAccountId || null : null,
       category_id: kind === 'transfer' ? null : categoryId || null,
@@ -88,35 +92,40 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
     setCategoryId('')
   }
 
+  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === dialog.current) onClose()
+  }
+
   return (
     <dialog
       ref={dialog}
       onClose={onClose}
+      onClick={handleBackdropClick}
       aria-labelledby="sheet-title"
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/50"
+      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-x-2 border-t-2 border-line bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/55"
     >
       <form onSubmit={submit} className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 id="sheet-title" className="text-lg font-semibold">
+          <h2 id="sheet-title" className="text-lg font-bold tracking-tight">
             {draft.id ? 'Edit transaction' : 'Add transaction'}
           </h2>
-          <button type="button" className="min-h-11 px-2 text-accent" onClick={onClose}>
+          <button type="button" className="min-h-10 px-2 font-semibold text-accent" onClick={onClose}>
             Cancel
           </button>
         </div>
 
         {draft.messageText && (
-          <p className="max-h-32 overflow-y-auto rounded-xl bg-page p-3 text-sm break-words whitespace-pre-line text-muted">
+          <p className="max-h-32 overflow-y-auto rounded-lg border border-line/20 bg-tag p-3 text-xs break-words whitespace-pre-line text-muted">
             {draft.messageText}
           </p>
         )}
 
-        <fieldset className="grid grid-cols-3 gap-1 rounded-xl bg-page p-1">
+        <fieldset className="grid grid-cols-3 gap-1.5 rounded-xl border-2 border-line bg-tag p-1">
           <legend className="sr-only">Type</legend>
           {KINDS.map(({ value, label }) => (
             <label
               key={value}
-              className="grid min-h-11 cursor-pointer place-items-center rounded-lg text-sm has-checked:bg-card has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              className="grid min-h-10 cursor-pointer place-items-center rounded-lg border-2 border-transparent text-sm font-medium transition has-checked:border-line has-checked:bg-accent has-checked:font-bold has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <input
                 type="radio"
@@ -130,25 +139,37 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
           ))}
         </fieldset>
 
-        <label className="block text-sm">
-          Amount (Rp)
-          <input
-            className="field mt-1 text-2xl font-semibold"
-            inputMode="decimal"
-            autoComplete="off"
-            required
-            pattern=".*[1-9].*"
-            title="Enter an amount above zero"
-            placeholder="0"
-            value={amount}
-            onChange={(event) => setAmount(formatAmountInput(event.target.value))}
-          />
-          {!!draft.fee && (
-            <span className="mt-1 block text-muted">Plus a {formatRupiah(draft.fee)} fee</span>
+        <div className={kind === 'income' ? '' : 'grid grid-cols-[1fr_7.5rem] gap-2.5'}>
+          <label className="block text-sm font-medium">
+            Amount (Rp)
+            <input
+              className="field mt-1 text-xl font-bold tabular-nums"
+              inputMode="decimal"
+              autoComplete="off"
+              required
+              pattern=".*[1-9].*"
+              title="Enter an amount above zero"
+              placeholder="0"
+              value={amount}
+              onChange={(event) => setAmount(formatAmountInput(event.target.value))}
+            />
+          </label>
+          {kind !== 'income' && (
+            <label className="block text-sm font-medium">
+              Fee (Rp)
+              <input
+                className="field mt-1 text-base font-medium tabular-nums"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={fee}
+                onChange={(event) => setFee(formatAmountInput(event.target.value))}
+              />
+            </label>
           )}
-        </label>
+        </div>
 
-        <label className="block text-sm">
+        <label className="block text-sm font-medium">
           {kind === 'income' ? 'Received in' : 'Paid from'}
           <select
             className="field mt-1"
@@ -169,7 +190,7 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
         </label>
 
         {kind === 'transfer' ? (
-          <label className="block text-sm">
+          <label className="block text-sm font-medium">
             Moved to
             <select
               className="field mt-1"
@@ -187,7 +208,7 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
             </select>
           </label>
         ) : (
-          <label className="block text-sm">
+          <label className="block text-sm font-medium">
             Category
             <select
               className="field mt-1"
@@ -206,7 +227,7 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
           </label>
         )}
 
-        <label className="block text-sm">
+        <label className="block text-sm font-medium">
           Description
           <input
             className="field mt-1"
@@ -217,8 +238,8 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
           />
         </label>
 
-        <label className="block text-sm">
-          Date and time (WIB)
+        <label className="block text-sm font-medium">
+          Date &amp; time (WIB)
           <input
             type="datetime-local"
             className="field mt-1"
@@ -230,19 +251,23 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
 
         {error && <ErrorNote message={error} />}
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 pt-1">
           {draft.id && (
             <button
               type="button"
-              className="button-quiet text-bad"
+              className={`button-quiet text-bad ${isConfirmingDelete ? 'border-bad' : ''}`}
               disabled={isBusy}
               onClick={() => remove(draft.id!)}
             >
-              {isConfirmingDelete ? 'Delete for good?' : 'Delete'}
+              {isConfirmingDelete ? 'Confirm delete?' : 'Delete'}
             </button>
           )}
-          <button type="submit" className="button-primary flex-1" disabled={isBusy}>
-            Save
+          <button
+            type="submit"
+            className="button-primary flex-1"
+            disabled={isBusy || accounts.length === 0}
+          >
+            {isBusy ? 'Saving…' : 'Save'}
           </button>
         </div>
       </form>

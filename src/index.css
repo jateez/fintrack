@@ -1,48 +1,64 @@
 @import 'tailwindcss';
 
+/*
+ * Clean Minimalist Neo-Brutalist palette (shared aesthetic with jateez.my.id):
+ * - Light: warm alabaster paper (#faf8f5) + crisp white cards + ink borders/shadows + cobalt accent
+ * - Dark: true obsidian (#0c0d10) + elevated charcoal cards + graphite lines/shadows + luminous blue
+ */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f9f9f9, #0b0b0b);
-  --card: light-dark(#ffffff, #191919);
-  --ink: light-dark(#191919, #efefef);
-  --muted: light-dark(#666666, #9c9c9c);
-  --line: light-dark(#e7e7e7, #303030);
-  --axis: light-dark(#c2c2c2, #474747);
-  --accent: light-dark(#2370cd, #338ced);
-  --on-accent: light-dark(#ffffff, #0b0b0b);
-  --good: light-dark(#006c10, #53c556);
-  --bad: light-dark(#c02a2b, #f08a8a);
-  --series-1: light-dark(#257de0, #338ced);
-  --series-2: light-dark(#f47230, #e76624);
-  --series-3: light-dark(#00b894, #00a888);
-  --series-4: light-dark(#f2a600, #d28e05);
-  --series-5: light-dark(#ee7fac, #e24d8b);
-  --series-6: light-dark(#008a17, #0aac23);
-  --series-7: light-dark(#6a4ce2, #9887ef);
-  --series-8: light-dark(#ec4647, #eb6263);
+  --page: light-dark(#faf8f5, #0c0d10);
+  --card: light-dark(#ffffff, #14161b);
+  --tag: light-dark(#f3f1ec, #1c1f27);
+  --ink: light-dark(#111113, #f4f4f6);
+  --muted: light-dark(#52525b, #9ca3af);
+  --line: light-dark(#18181b, #323642);
+  --divider: light-dark(#e5e2dc, #242834);
+  --shadow: light-dark(#18181b, #222633);
+  --axis: light-dark(#a1a1aa, #4b5563);
+  --dot: light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.04));
+  --accent: light-dark(#2563eb, #60a5fa);
+  --on-accent: light-dark(#ffffff, #090a0d);
+  --good: light-dark(#15803d, #4ade80);
+  --bad: light-dark(#dc2626, #f87171);
+  --series-1: light-dark(#2563eb, #60a5fa);
+  --series-2: light-dark(#ea580c, #fb923c);
+  --series-3: light-dark(#0d9488, #2dd4bf);
+  --series-4: light-dark(#ca8a04, #facc15);
+  --series-5: light-dark(#db2777, #f472b6);
+  --series-6: light-dark(#16a34a, #4ade80);
+  --series-7: light-dark(#7c3aed, #a78bfa);
+  --series-8: light-dark(#dc2626, #f87171);
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-card: var(--card);
+  --color-tag: var(--tag);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-divider: var(--divider);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-good: var(--good);
   --color-bad: var(--bad);
-  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shadow-brutal: 3px 3px 0 0 var(--shadow);
+  --shadow-brutal-sm: 2px 2px 0 0 var(--shadow);
+  --font-sans: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 @layer base {
   body {
-    background: var(--page);
+    background-color: var(--page);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: var(--ink);
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
 
-  button {
+  button:not(:disabled) {
     cursor: pointer;
     touch-action: manipulation;
   }
@@ -57,17 +73,18 @@
   }
 }
 
+/* Shared neo-brutalist card: crisp 2px outline + hard offset shadow */
 @utility card {
-  @apply rounded-2xl bg-card p-4;
+  @apply rounded-xl border-2 border-line bg-card p-4 shadow-brutal;
 }
 
-/* 16px text stops iOS from zooming in on focus. */
+/* 16px text stops iOS Safari from zooming in on focus. */
 @utility field {
-  @apply min-h-12 w-full min-w-0 appearance-none rounded-xl border border-line bg-page px-3 text-base text-ink;
+  @apply min-h-12 w-full min-w-0 appearance-none rounded-lg border-2 border-line bg-page px-3 text-base text-ink transition focus:border-accent;
 }
 
 @utility button {
-  @apply min-h-12 rounded-xl px-4 font-semibold disabled:opacity-50;
+  @apply min-h-11 rounded-lg border-2 border-line px-4 font-semibold shadow-brutal-sm transition duration-150 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-50;
 }
 
 @utility button-primary {
@@ -75,5 +92,5 @@
 }
 
 @utility button-quiet {
-  @apply button bg-line text-ink;
+  @apply button bg-tag text-ink;
 }

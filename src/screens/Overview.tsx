@@ -43,19 +43,23 @@ export function Overview(props: Props) {
       <MonthPicker month={month} now={now} onChange={onMonthChange} />
       {reviewCount > 0 && <ReviewLink count={reviewCount} onOpen={onReview} />}
 
-      <div className="space-y-3">
-        <section className="px-1 pt-4 pb-2">
-          <p className="text-sm text-muted">Spent</p>
-          <p className="text-[clamp(2.25rem,12vw,3rem)] leading-tight font-semibold tracking-tight">
+      <div className="mt-3 space-y-3.5">
+        <section className="card">
+          <p className="text-xs font-bold tracking-wider text-muted uppercase">Total spent</p>
+          <p className="mt-1 text-[clamp(2rem,11vw,2.75rem)] leading-tight font-bold tracking-tight tabular-nums">
             {formatRupiah(insights.total)}
           </p>
-          <PaceNote
-            change={insights.pace.change}
-            comparison={isInProgress ? `the same days in ${previousLabel}` : previousLabel}
-          />
-          {insights.income > 0 && (
-            <p className="text-sm text-muted">{formatRupiah(insights.income)} received</p>
-          )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <PaceNote
+              change={insights.pace.change}
+              comparison={isInProgress ? `same days in ${previousLabel}` : previousLabel}
+            />
+            {insights.income > 0 && (
+              <span className="rounded-md border border-line/30 bg-tag px-2 py-0.5 text-xs font-semibold text-good tabular-nums">
+                +{formatRupiah(insights.income)} in
+              </span>
+            )}
+          </div>
         </section>
 
         {insights.total > 0 ? (
@@ -63,7 +67,7 @@ export function Overview(props: Props) {
             <Card title="Where it went">
               <CategoryDonut key={month} spending={insights.categories} />
             </Card>
-            <Card title="Spending through the month">
+            <Card title="Monthly pace">
               <PaceChart
                 key={month}
                 pace={insights.pace}
@@ -74,7 +78,7 @@ export function Overview(props: Props) {
           </>
         ) : (
           <p className="card text-sm text-muted">
-            No spending recorded for {monthLabel(month)}. Use the + button to add some.
+            No spending in {monthLabel(month)} yet. Tap <strong>+</strong> to add a transaction.
           </p>
         )}
 
@@ -115,13 +119,20 @@ function ReviewLink({ count, onOpen }: { count: number; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="card mt-2 flex w-full items-center justify-between text-left text-sm"
+      className="card mt-3 flex w-full items-center justify-between text-left text-sm transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
     >
-      <span>
-        <strong>{count} to review</strong>
-        <span className="block text-muted">Not counted in your totals yet</span>
+      <span className="flex items-center gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg border-2 border-line bg-accent text-xs font-bold text-on-accent">
+          {count}
+        </span>
+        <span>
+          <strong className="font-bold">
+            {count} {count === 1 ? 'item' : 'items'} to review
+          </strong>
+          <span className="block text-xs text-muted">Tap to confirm before adding to totals</span>
+        </span>
       </span>
-      <span aria-hidden="true" className="text-xl text-muted">
+      <span aria-hidden="true" className="text-xl font-bold text-muted">
         ›
       </span>
     </button>
@@ -131,10 +142,10 @@ function ReviewLink({ count, onOpen }: { count: number; onOpen: () => void }) {
 function PaceNote({ change, comparison }: { change: number | null; comparison: string }) {
   if (change === null) return null
   const percent = Math.round(Math.abs(change) * 100)
-  if (percent === 0) return <p className="text-sm text-muted">About the same as {comparison}</p>
+  if (percent === 0) return <p className="text-sm text-muted">On pace with {comparison}</p>
   return (
     <p className="text-sm">
-      <span className={`font-semibold ${change > 0 ? 'text-bad' : 'text-good'}`}>
+      <span className={`font-bold ${change > 0 ? 'text-bad' : 'text-good'}`}>
         {change > 0 ? '↑' : '↓'} {percent}% {change > 0 ? 'more' : 'less'}
       </span>{' '}
       <span className="text-muted">than {comparison}</span>
@@ -145,7 +156,7 @@ function PaceNote({ change, comparison }: { change: number | null; comparison: s
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="card">
-      <h2 className="mb-4 font-semibold">{title}</h2>
+      <h2 className="mb-4 text-xs font-bold tracking-wider text-muted uppercase">{title}</h2>
       {children}
     </section>
   )

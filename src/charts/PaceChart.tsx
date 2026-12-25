@@ -66,7 +66,9 @@ export function PaceChart({ pace, currentLabel, previousLabel }: Props) {
         tabIndex={0}
         onPointerDown={pick}
         onPointerMove={pick}
-        onPointerLeave={() => setPickedDay(null)}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') setPickedDay(null)
+        }}
         onKeyDown={step}
       >
         {ticks.map((tick) => (
@@ -76,7 +78,7 @@ export function PaceChart({ pace, currentLabel, previousLabel }: Props) {
               x2={PLOT.right}
               y1={y(tick)}
               y2={y(tick)}
-              stroke={tick === 0 ? 'var(--axis)' : 'var(--line)'}
+              stroke={tick === 0 ? 'var(--axis)' : 'var(--divider)'}
             />
             <text x={PLOT.left - 6} y={y(tick) + 3.5} textAnchor="end" className="fill-muted text-[10px] tabular-nums">
               {formatShort(tick)}
