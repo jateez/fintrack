@@ -93,7 +93,15 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialog.current) onClose()
+    const element = dialog.current
+    if (!element || event.target !== element) return
+    const rect = element.getBoundingClientRect()
+    const clickedOutside =
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    if (clickedOutside) onClose()
   }
 
   return (
@@ -102,9 +110,12 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
       onClose={onClose}
       onClick={handleBackdropClick}
       aria-labelledby="sheet-title"
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-x-2 border-t-2 border-line bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/55"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border-x-2 border-t-2 border-line bg-card p-0 text-ink shadow-brutal backdrop:bg-black/55"
     >
-      <form onSubmit={submit} className="space-y-4">
+      <form
+        onSubmit={submit}
+        className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5"
+      >
         <div className="flex items-center justify-between">
           <h2 id="sheet-title" className="text-lg font-bold tracking-tight">
             {draft.id ? 'Edit transaction' : 'Add transaction'}
