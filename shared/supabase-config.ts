@@ -5,8 +5,8 @@ const LOCAL = {
 }
 
 const PRODUCTION = {
-  url: '',
-  publishableKey: '',
+  url: 'https://myegqpbfaaexpnrkdsqs.supabase.co',
+  publishableKey: 'sb_publishable_HT9FOpdq1-MEgFN-58CIrA_Wr5MtFWR',
 }
 
 export const supabaseConfig = import.meta.env.MODE === 'production' ? PRODUCTION : LOCAL
