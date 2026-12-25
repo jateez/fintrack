@@ -20,12 +20,12 @@ export function TabBar({ tab, reviewCount, onSelect, onAdd }: Props) {
       type="button"
       onClick={() => onSelect(name)}
       aria-current={tab === name ? 'page' : undefined}
-      className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+      className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted transition hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-accent"
     >
       <Icon path={ICONS[name]} />
       {label}
       {name === 'review' && reviewCount > 0 && (
-        <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-full bg-accent px-1 text-center text-[11px] leading-5 font-semibold text-on-accent">
+        <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-md border border-line bg-accent px-1 text-center text-[10px] leading-4 font-bold text-on-accent">
           {reviewCount}
           <span className="sr-only"> to review</span>
         </span>
@@ -34,15 +34,15 @@ export function TabBar({ tab, reviewCount, onSelect, onAdd }: Props) {
   )
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-lg items-center">
+    <nav className="fixed inset-x-0 bottom-0 border-t-2 border-line bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex max-w-lg items-center px-1">
         {item('overview', 'Overview')}
         {item('activity', 'Activity')}
         <button
           type="button"
           onClick={onAdd}
           aria-label="Add transaction"
-          className="mx-2 grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
+          className="mx-2 grid size-12 shrink-0 place-items-center rounded-xl border-2 border-line bg-accent text-on-accent shadow-brutal-sm transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
         >
           <Icon path="M12 5v14 M5 12h14" />
         </button>
@@ -57,10 +57,10 @@ function Icon({ path }: { path: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-6"
+      className="size-5"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

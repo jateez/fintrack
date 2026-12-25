@@ -5,7 +5,7 @@ import { TabBar, type Tab } from './components/TabBar.tsx'
 import { TransactionSheet, type Draft } from './components/TransactionSheet.tsx'
 import { useLedgerStore, useSnapshot } from './hooks/useLedger.ts'
 import { useNow } from './hooks/useNow.ts'
-import { rememberedUser, watchUser } from './lib/supabase.ts'
+import { auth, rememberedUser, watchUser } from './lib/supabase.ts'
 import { monthOf } from './lib/time.ts'
 import { Activity } from './screens/Activity.tsx'
 import { Overview } from './screens/Overview.tsx'
@@ -14,6 +14,7 @@ import { Settings } from './screens/Settings.tsx'
 import { SignIn } from './screens/SignIn.tsx'
 import type { Change } from './sync/changes.ts'
 import type { LedgerStore } from './sync/ledger-store.ts'
+import { LocalDatabase } from './sync/local-database.ts'
 
 export default function App() {
   const [userId, setUserId] = useState(rememberedUser)
@@ -48,10 +49,31 @@ function Ledger({ store, userId }: { store: LedgerStore; userId: string }) {
   const addTransaction = () => setDraft({ account_id: confirmed[0]?.account_id })
 
   if (!sync.lastSyncedAt) {
+    const signOut = async () => {
+      store.close()
+      await LocalDatabase.delete(userId).catch(() => {})
+      await auth.signOut({ scope: 'local' })
+    }
+
     return (
-      <main className="mx-auto max-w-lg p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <SyncNote {...sync} />
-        <p className="text-muted">Loading your data. This first time needs a connection.</p>
+      <main className="mx-auto grid min-h-dvh max-w-lg content-center p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="card space-y-4">
+          <div>
+            <h1 className="text-lg font-bold">Syncing your ledger</h1>
+            <p className="mt-1 text-sm text-muted">
+              The first sync needs an internet connection. After that, Fintrack works offline.
+            </p>
+          </div>
+          <SyncNote {...sync} />
+          <div className="flex gap-2">
+            <button type="button" className="button-primary flex-1" onClick={() => void store.sync()}>
+              Retry sync
+            </button>
+            <button type="button" className="button-quiet" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </div>
+        </div>
       </main>
     )
   }
@@ -83,6 +105,7 @@ function Ledger({ store, userId }: { store: LedgerStore; userId: string }) {
         {tab === 'review' && (
           <Review
             transactions={unclear}
+            confirmedTransactions={confirmed}
             messages={messages}
             accounts={accounts}
             onOpen={setDraft}

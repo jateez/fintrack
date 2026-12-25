@@ -13,10 +13,10 @@ export function MerchantBars({ merchants }: { merchants: MerchantSpending[] }) {
             <span className="tabular-nums">{formatRupiah(amount)}</span>
           </div>
           <div className="mt-1 flex items-center gap-3">
-            <div className="flex-1">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-sm bg-tag">
               <div
-                className="h-2 rounded-r bg-[var(--series-1)]"
-                style={{ width: `${Math.max((amount / max) * 100, 1)}%` }}
+                className="h-full rounded-sm bg-[var(--series-1)]"
+                style={{ width: `${Math.max((amount / max) * 100, 2)}%` }}
               />
             </div>
             <span className="text-xs text-muted">
