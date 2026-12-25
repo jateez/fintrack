@@ -48,7 +48,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
         run: |
           bunx supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          bunx supabase db push --yes
+          bunx supabase db push --remote --yes
       - name: Deploy the app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
