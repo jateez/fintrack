@@ -1,0 +1,38 @@
+{
+  "name": "fintrack",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "test": "bun test",
+    "test:database": "bun test ./tests/ingest.integration.ts",
+    "deploy": "tsc -b && bun test && cf deploy"
+  },
+  "dependencies": {
+    "@supabase/auth-js": "^2.121.0",
+    "@supabase/postgrest-js": "^2.121.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.4.0",
+    "oxlint": "^1.98.0",
+    "supabase": "^3.8.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "packageManager": "bun@1.4.5"
+}
