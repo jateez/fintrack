@@ -21,7 +21,7 @@ config loader does not support Bun.
    ```sh
    bunx supabase login
    bunx supabase link --project-ref <project ref>
-   bunx supabase db push
+   bunx supabase db push --remote
    ```
 
 3. In **Authentication > Users**, add yourself with an email and a strong password.
