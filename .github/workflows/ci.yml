@@ -3,6 +3,13 @@ name: CI
 # Runs only for pull requests that are ready for review and change the app.
 # Branch pushes, draft pull requests, docs and the Gmail script never use Actions minutes.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "gmail/**"
+      - ".github/workflows/database.yml"
+      - ".github/workflows/deploy.yml"
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]

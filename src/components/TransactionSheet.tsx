@@ -39,7 +39,9 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
   )
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
 
-  useEffect(() => dialog.current?.showModal(), [])
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [])
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -152,7 +154,11 @@ export function TransactionSheet({ draft, accounts, categories, onChange, onClos
             className="field mt-1"
             required
             value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
+            onChange={(event) => {
+              const nextAccountId = event.target.value
+              setAccountId(nextAccountId)
+              if (toAccountId === nextAccountId) setToAccountId('')
+            }}
           >
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>

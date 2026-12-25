@@ -3,6 +3,13 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { supabaseConfig } from '../shared/supabase-config.ts'
 import worker from '../worker/index.ts'
 
+if (
+  !supabaseConfig.url.startsWith('http://127.0.0.1') &&
+  !supabaseConfig.url.startsWith('http://localhost')
+) {
+  throw new Error(`Refusing to run database tests against non-local Supabase: ${supabaseConfig.url}`)
+}
+
 type User = { client: SupabaseClient; token: string }
 
 async function createUser(): Promise<User> {

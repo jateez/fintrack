@@ -35,11 +35,19 @@ export class LocalDatabase {
       request.result.createObjectStore('queue', { keyPath: 'sequence' })
       request.result.createObjectStore('details')
     }
-    return new LocalDatabase(await settled(request))
+    const connection = await settled(request)
+    connection.onversionchange = () => connection.close()
+    return new LocalDatabase(connection)
   }
 
-  static async delete(userId: string): Promise<void> {
-    await settled(indexedDB.deleteDatabase(databaseName(userId)))
+  static delete(userId: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(databaseName(userId))
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+      request.onblocked = () =>
+        reject(new Error('Close other Fintrack tabs first so local data can be removed.'))
+    })
   }
 
   async read(): Promise<SavedLedger> {
@@ -54,13 +62,15 @@ export class LocalDatabase {
     return { data: { accounts, categories, messages, transactions }, queue, cursor, lastSyncedAt }
   }
 
-  async saveChange(queued: QueuedChange, ledger: SavedLedger): Promise<void> {
+  async saveChanges(items: QueuedChange[], ledger: SavedLedger): Promise<void> {
     await this.#write((stores) => {
-      stores.queue.put(queued)
+      for (const queued of items) {
+        stores.queue.put(queued)
+        const { change } = queued
+        if (change.type === 'saveTransaction') stores.transactions.put(change.transaction)
+        if (change.type === 'deleteTransaction') stores.transactions.delete(change.id)
+      }
       stores.details.put(detailsOf(ledger), DETAILS_KEY)
-      const { change } = queued
-      if (change.type === 'saveTransaction') stores.transactions.put(change.transaction)
-      if (change.type === 'deleteTransaction') stores.transactions.delete(change.id)
     })
   }
 

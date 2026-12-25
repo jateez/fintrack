@@ -5,6 +5,12 @@ import { findAmount } from './parsers/fields.ts'
 import { parseMessage } from './parsers/index.ts'
 
 const MAX_BODY_BYTES = 200_000
+const TOKEN_PATTERN = /^[a-f0-9]{64}$/i
+const SECURITY_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+} as const
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -18,11 +24,17 @@ export default {
 async function ingest(request: Request): Promise<Response> {
   const token = /^Bearer (\S+)$/.exec(request.headers.get('Authorization') ?? '')?.[1]
   if (!token) return reply(401, { error: 'Missing token' })
-  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) {
+  if (!TOKEN_PATTERN.test(token)) return reply(401, { error: 'Invalid token' })
+
+  const declaredLength = Number(request.headers.get('Content-Length') ?? 0)
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return reply(413, { error: 'Message is too large' })
   }
 
-  const message = readIncomingMessage(await readBody(request))
+  const rawBody = await readBoundedText(request, MAX_BODY_BYTES)
+  if (rawBody === null) return reply(413, { error: 'Message is too large' })
+
+  const message = readIncomingMessage(parseIncomingPayload(request, rawBody))
   if (!message) return reply(400, { error: 'Invalid message' })
 
   const parsed = parseMessage(message.body)
@@ -46,21 +58,54 @@ async function ingest(request: Request): Promise<Response> {
     return reply(401, { error: 'Invalid token' })
   }
   if (!response.ok) {
-    console.error('ingest_message failed', response.status, await response.text())
+    console.error('ingest_message failed', { status: response.status })
     return reply(502, { error: 'Could not save the message' })
   }
   return reply(200, { result: await response.json() })
 }
 
+/** Reads at most `limit` UTF-8 bytes from the request stream, even under chunked encoding. */
+async function readBoundedText(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > limit) {
+        await reader.cancel()
+        return null
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const merged = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    merged.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(merged)
+}
+
 /** Automation apps cannot always escape JSON, so plain text with details in the URL works too. */
-async function readBody(request: Request): Promise<unknown> {
+function parseIncomingPayload(request: Request, rawBody: string): unknown {
   if (request.headers.get('Content-Type')?.includes('application/json')) {
-    return request.json().catch(() => null)
+    try {
+      return JSON.parse(rawBody)
+    } catch {
+      return null
+    }
   }
   const details = Object.fromEntries(new URL(request.url).searchParams)
-  return { ...details, body: await request.text() }
+  return { ...details, body: rawBody }
 }
 
 function reply(status: number, body: Record<string, unknown>): Response {
-  return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+  return Response.json(body, { status, headers: SECURITY_HEADERS })
 }

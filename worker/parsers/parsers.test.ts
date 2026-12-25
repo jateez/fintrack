@@ -159,10 +159,23 @@ describe('messages without a certain transaction', () => {
     })
   })
 
+  test('Indonesian QRIS and pembelian messages with OTP warning footers are kept for review', () => {
+    expect(
+      parseMessage(
+        'QRIS ke Warung Kopi Rp15.000 berhasil. Jangan pernah bagikan kode OTP kepada siapapun. Hubungi Halo BCA 1500888.',
+      ),
+    ).toEqual({ outcome: 'unparsed' })
+    expect(parseMessage('Pembelian Rp42.000 di Toko Contoh berhasil')).toEqual({
+      outcome: 'unparsed',
+    })
+  })
+
   test.each([
     'Kode OTP kamu 123456 untuk transaksi Rp50.000',
     'Selamat Natal dari kami',
     BCA_POCKET.replace('Successful', 'Failed'),
+    BCA_POCKET.replace('Successful', 'Unsuccessful'),
+    'Pembayaran Rp50.000 ke Warung Contoh gagal',
   ])('one-time codes, greetings and failed payments are ignored', (body) => {
     expect(parseMessage(body)).toEqual({ outcome: 'ignored' })
   })
@@ -173,6 +186,7 @@ test.each([
   ['Rp242.250', 242_250],
   ['Rp50.000,00', 50_000],
   ['IDR 3,400,000.00', 3_400_000],
+  ['IDR 50,000.5', 50_000.5],
   ['Rp0', 0],
   ['Rp1.500,75', 1_500.75],
   ['-', null],
@@ -184,6 +198,8 @@ test.each([
   ['1 Agustus 2026, 07:05 WIB', '2026-08-01T07:05:00+07:00'],
   ['31 Mei 2026 23:59:59 WITA', '2026-05-31T23:59:59+08:00'],
   ['31 Foo 2026 23:59', null],
+  ['31 Feb 2026 12:00 WIB', null],
+  ['1 Agustus 2026, 25:99 WIB', null],
 ])('parseDate(%s)', (value, expected) => {
   expect(parseDate(value)).toBe(expected)
 })

@@ -32,14 +32,14 @@ function findLabel(text: string, label: string, separator: string) {
   return { start: match.index, end: match.index + match[0].length }
 }
 
-// Accepts both "Rp50.000,00" and "IDR 50,000.00"; only a two-digit tail is a decimal part.
+// Accepts both "Rp50.000,00", "IDR 50,000.00", and single-digit decimals like "IDR 50,000.5".
 export function parseAmount(value: string | undefined): number | null {
   const match = /^(?:Rp|IDR)?\.?\s*(\d[\d.,]*)/i.exec(value ?? '')
   if (!match) return null
 
   const digits = match[1].replace(/[.,]+$/, '')
-  const decimal = /[.,](\d{2})$/.exec(digits)
-  const whole = decimal ? digits.slice(0, -3) : digits
+  const decimal = /[.,](\d{1,2})$/.exec(digits)
+  const whole = decimal ? digits.slice(0, -decimal[0].length) : digits
   return Number(`${whole.replace(/[.,]/g, '')}.${decimal?.[1] ?? '0'}`)
 }
 
@@ -58,5 +58,16 @@ export function parseDate(value: string | undefined): string | null {
   const [, day, monthName, year, hour, minute, second = '00', zone = 'WIB'] = match
   const month = MONTHS[monthName.toLowerCase()]
   if (!month) return null
+  const y = Number(year)
+  const m = Number(month)
+  const d = Number(day)
+  const hh = Number(hour)
+  const mm = Number(minute)
+  const ss = Number(second)
+  if (hh > 23 || mm > 59 || ss > 59) return null
+  const check = new Date(Date.UTC(y, m - 1, d))
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+    return null
+  }
   return `${year}-${month}-${day.padStart(2, '0')}T${hour}:${minute}:${second}${ZONE_OFFSETS[zone]}`
 }

@@ -8,7 +8,10 @@ on:
     paths:
       - "supabase/**"
       - "worker/**"
+      - "shared/**"
       - "tests/**"
+      - "package.json"
+      - "bun.lock"
       - ".github/workflows/database.yml"
   workflow_dispatch:
 
